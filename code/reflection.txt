@@ -10,3 +10,62 @@ agreement, anchor, site score), and make it actionable.
 Two questions to answer along the way:
 - Why does the "where members live" map point to the wrong place?
 - What can't this data tell you? (Think about the members who live in Clay.)
+
+1. What I built and what I learned
+
+In this assignment I turned three things the loyalty app knows about each member (a saved 
+Home, a saved Work, and every order) into a dashboard that answers where Salt City should 
+open shop #4. It pulled together most of the semester: pandas for the tables (pivot_table 
+for the day-by-hour busy table, groupby with agg for monthly sales, merge inside site_scores, 
+and np.select instead of loops), Streamlit for the UI with tabs that only run when opened, 
+the CENT portal API key from Assignment 06 to reach the scorer, the rival shops from 
+Assignment 07, and pytest, ruff and git for checking and submitting my work. A new skill for 
+me was geographic data. A spatial join with GeoPandas (gpd.sjoin with predicate="within") 
+is a point-in-polygon test: each member's Home and Work point gets the ZIP polygon it 
+falls inside. I learned that the coordinate reference system matters. EPSG:4326 latitude/longitude 
+is fine for the join, but to find each ZIP's centroid I had to project to UTM zone 18N (meters) 
+first and then back, because a degree of longitude is shorter than a degree of latitude. I also 
+saw that each chart library fits a different job: a seaborn heatmap shows day-by-hour patterns 
+that a table hides, a violin plot shows the whole distribution of order totals [example of 
+something you noticed, e.g. Westcott's long tail of weekend brunch totals], Plotly gives an 
+interactive chart with hover for free, Folium markers and popups put the shops on a real map, 
+and a choropleth fills each ZIP's GeoJSON polygon by a value.
+
+2. Where I struggled
+
+The classifier was the hardest part because there was no single right answer. The clock-only 
+baseline agreed with the survey on about 76% of visits and never predicted "other." I used 
+feature engineering on place (has_work, d_home, d_work and the detour) so that a workday reason 
+requires a Work location and a shop on the commute or near work, and anything not near home 
+becomes "other." The scorer worked like 
+a validation set I couldn't see, and reading predicted vs. actual alongside most_confused_with 
+was the key. "During work" was my weakest reason (80%), mostly confused with "on the way to work," 
+because a shop near work is also on the commute and only the clock can tell them apart. This was 
+rule-based classification, not machine learning, but it is how many real projects start.
+
+I also struggled with some of the function tools: i used ruff check --fix too early and that caused me
+some issues where it deleted imports and unfinished lines. What I took from that: read each docstring's 
+contract before writing, test one part at a time with pytest -k, and commit after every part.
+
+Why the "where members live" map points to the wrong place the members map is darkest in Clay, but 
+people buy coffee where they are when they want it. Most survey visits were workday visits, and a 
+workday visit's anchor is the member's work ZIP, not their home ZIP. Clay members commute into the 
+city, so their weekday coffee counts as demand where they work, and only their near-home visits 
+anchor in Clay. When I counted visits by anchor and applied the site score (0 for a ZIP within 2.5 km 
+of one of our shops, halved near a rival), the winner was ZIP 13057, not Clay. [One sentence on what 
+you saw comparing the two maps side by side.]
+
+3. What this data can't tell us
+
+The loyalty data only includes people who already buy from our three shops, so it is biased 
+toward people who live or work near them. It can't show Clay residents who never joined because 
+there is no shop near them, or how often current Clay members would visit if a shop opened 
+close to home. That latent demand is invisible here. The reasons are also inferred from 
+straight-line haversine distances and rounded points rather than real routes, and the survey 
+covered only about 1,000 visits. Before signing a lease, I would want a survey of Clay residents 
+or foot-traffic data.
+
+4. Next steps: I want more practice choosing a CRS and projection in GeoPandas, because I used EPSG:32618 
+without fully understanding why UTM zone 18N fits Syracuse. I also want to try the optional k-means 
+challenge on hour, d_home and d_work to see whether the clusters match my hand-written rules, as 
+a first step from rule-based labels toward weak supervision.
