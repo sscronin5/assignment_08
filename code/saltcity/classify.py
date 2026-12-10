@@ -56,7 +56,7 @@ def classify_visits(visits: pd.DataFrame) -> pd.DataFrame:
     2. weekday work hours, has a Work, shop near work           -> during work
     3. weekday late afternoon, has a Work, shop on the commute  -> on the way home
     4. shop near home (any day, any time)                       -> near home
-    5. anything else 
+    5. anything else
     """
     result = visits.copy()
     hour = result["hour"]
